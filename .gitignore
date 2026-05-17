@@ -1,0 +1,14 @@
+node_modules/
+fe/node_modules/
+fe/dist/
+Coal mine accident/CoalAccident/target/
+
+.idea/
+.vscode/
+.claude/
+
+Thumbs.db
+.DS_Store
+*.log
+
+~$*

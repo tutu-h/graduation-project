@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>煤矿事故预警系统 - 系统架构图</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+            min-height: 100vh;
+            padding: 30px;
+        }
+        .page { max-width: 1400px; margin: 0 auto; }
+        h1 {
+            text-align: center;
+            color: #1a1a2e;
+            font-size: 28px;
+            margin-bottom: 30px;
+        }
+        .diagram-section {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            padding: 40px;
+            margin-bottom: 40px;
+        }
+        .diagram-title {
+            font-size: 20px;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #3498db;
+            font-weight: bold;
+        }
+        .diagram-wrapper { display: flex; justify-content: center; padding: 20px 0; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <h1>煤矿事故预警系统 - 系统架构图</h1>
+
+        <!-- 图1：系统整体架构 -->
+        <div class="diagram-section">
+            <div class="diagram-title">图1：系统整体架构图</div>
+            <div class="diagram-wrapper">
+                <pre class="mermaid">
+flowchart TB
+    subgraph CLIENT["客户端层"]
+        BROWSER["浏览器"]
+    end
+
+    subgraph FE["前端 fe/"]
+        VUE["Vue 3"]
+        ELE["Element Plus"]
+        ECHARTS["ECharts"]
+        AXIOS["Axios"]
+        ROUTER["Vue Router"]
+    end
+
+    subgraph HTTP["HTTP / WebSocket"]
+        REST["RESTful API"]
+        WS["WebSocket"]
+    end
+
+    subgraph BE["后端 CoalAccident/"]
+        subgraph CTRL["controller/"]
+            UC["UserController"]
+            CMC["CoalMineController"]
+            PC["PersonnelController"]
+            MDC["MonitoringDataController"]
+            AC["AccidentController"]
+            SIC["SafetyInspectionController"]
+            SC["StatisticsController"]
+        end
+        subgraph ALGO["algorithm/"]
+            IFD["IsolationForestAnomalyDetector"]
+            SWE["SmartWarningEngine"]
+        end
+        subgraph WS["websocket/"]
+            CMW["CoalMineWebSocket"]
+            MDS["MonitoringDataSimulator"]
+        end
+    end
+
+    subgraph DB["数据层"]
+        MYSQL["MySQL 8.0"]
+    end
+
+    BROWSER --> VUE
+    VUE --> ELE & ECHARTS & AXIOS & ROUTER
+    AXIOS --> REST
+    ROUTER --> WS
+    REST --> UC & CMC & PC & MDC & AC & SIC & SC
+    WS --> CMW
+    CMW --> SWE
+    SWE --> IFD
+    MDC --> IFD
+    IFD --> MYSQL
+    UC & CMC & PC & MDC & AC & SIC & SC --> MYSQL
+
+    style CLIENT fill:#3498db,stroke:#2980b9,color:#fff
+    style BROWSER fill:#5dade2,stroke:#3498db,color:#fff
+    style FE fill:#42b983,stroke:#3aa373,color:#fff
+    style VUE fill:#42b983,stroke:#3aa373,color:#fff
+    style ELE fill:#409eff,stroke:#3076c6,color:#fff
+    style ECHARTS fill:#e43961,stroke:#c23350,color:#fff
+    style AXIOS fill:#5a29e4,stroke:#4a1fd4,color:#fff
+    style ROUTER fill:#4ade80,stroke:#3acd6f,color:#fff
+    style HTTP fill:#9b59b6,stroke:#8e44ad,color:#fff
+    style REST fill:#9b59b6,stroke:#8e44ad,color:#fff
+    style WS fill:#f39c12,stroke:#d68910,color:#fff
+    style BE fill:#e67e22,stroke:#d35400,color:#fff
+    style CTRL fill:#e67e22,stroke:#d35400,color:#fff
+    style ALGO fill:#e74c3c,stroke:#c0392b,color:#fff
+    style IFD fill:#e74c3c,stroke:#c0392b,color:#fff
+    style SWE fill:#e74c3c,stroke:#c0392b,color:#fff
+    style DB fill:#27ae60,stroke:#219a52,color:#fff
+    style MYSQL fill:#27ae60,stroke:#219a52,color:#fff
+    style CMW fill:#f39c12,stroke:#d68910,color:#fff
+    style MDS fill:#f39c12,stroke:#d68910,color:#fff
+                </pre>
+            </div>
+        </div>
+
+        <!-- 图2：前端项目结构 -->
+        <div class="diagram-section">
+            <div class="diagram-title">图2：前端项目结构（fe/）</div>
+            <div class="diagram-wrapper">
+                <pre class="mermaid">
+flowchart TB
+    subgraph FE["fe/"]
+        subgraph SRC["src/"]
+            API["api/index.ts<br/>接口调用"]
+            VIEWS["views/ 页面组件<br/>Login.vue 登录<br/>Home.vue 首页<br/>Layout.vue 布局<br/>CoalMines.vue 煤矿管理<br/>Personnel.vue 人员管理<br/>Monitoring.vue 监测数据<br/>RealtimeMonitoring.vue 实时监测<br/>RealtimeOverview.vue 实时概览<br/>Accidents.vue 事故管理<br/>Safety.vue 安全检查<br/>Users.vue 用户管理"]
+            ROUTER["router/ 路由配置"]
+            COMP["components/ 公共组件"]
+            UTILS["utils/ 工具函数"]
+            ASSETS["assets/ 静态资源"]
+            APP["App.vue<br/>main.ts"]
+        end
+        CONFIG["package.json<br/>vite.config.js<br/>tailwind.config.js"]
+        PUBLIC["public/ 公共资源"]
+    end
+
+    style FE fill:#42b983,stroke:#3aa373,color:#fff
+    style SRC fill:#fff,stroke:#42b983,stroke-width:2px
+    style API fill:#409eff,stroke:#3076c6,color:#fff
+    style VIEWS fill:#e43961,stroke:#c23350,color:#fff
+    style ROUTER fill:#409eff,stroke:#3076c6,color:#fff
+    style COMP fill:#409eff,stroke:#3076c6,color:#fff
+    style UTILS fill:#409eff,stroke:#3076c6,color:#fff
+    style ASSETS fill:#409eff,stroke:#3076c6,color:#fff
+    style APP fill:#409eff,stroke:#3076c6,color:#fff
+    style CONFIG fill:#95a5a6,stroke:#7f8c8d,color:#fff
+    style PUBLIC fill:#95a5a6,stroke:#7f8c8d,color:#fff
+                </pre>
+            </div>
+        </div>
+
+        <!-- 图3：后端项目结构 -->
+        <div class="diagram-section">
+            <div class="diagram-title">图3：后端项目结构（CoalAccident/）</div>
+            <div class="diagram-wrapper">
+                <pre class="mermaid">
+flowchart TB
+    subgraph BE["CoalAccident/"]
+        subgraph JAVA["src/main/java/com/lyx/coalaccident/"]
+            CTRL["controller/ 控制层<br/>UserController<br/>CoalMineController<br/>PersonnelController<br/>MonitoringDataController<br/>AccidentController<br/>SafetyInspectionController<br/>StatisticsController"]
+            SVC["service/ 业务层"]
+            MAP["mapper/ 数据访问层"]
+            ENT["entity/ 实体类<br/>User<br/>CoalMine<br/>Personnel<br/>MonitoringData<br/>Accident<br/>SafetyInspection"]
+            ALGO["algorithm/ 算法模块<br/>IsolationForestAnomalyDetector<br/>SmartWarningEngine"]
+            WS["websocket/ WebSocket<br/>CoalMineWebSocket<br/>MonitoringDataSimulator<br/>CoalMineApplicationContext"]
+            CFG["config/ 配置类<br/>CorsConfig<br/>MyBatisPlusConfig<br/>WebMvcConfig<br/>WebSocketConfig<br/>AuthInterceptor<br/>JacksonConfig"]
+            SEC["security/ 安全模块"]
+            DTO["dto/ 数据传输对象"]
+            EXC["exception/ 异常处理"]
+            UTL["util/ 工具类"]
+            MAIN["CoalAccidentApplication.java"]
+        end
+        RES["src/main/resources/"]
+        POM["pom.xml"]
+    end
+
+    CTRL --> SVC --> MAP --> ENT
+    ALGO --> SVC
+    WS --> MAP
+    CFG --> CTRL
+
+    style BE fill:#e67e22,stroke:#d35400,color:#fff
+    style JAVA fill:#fff,stroke:#e67e22,stroke-width:2px
+    style CTRL fill:#9b59b6,stroke:#8e44ad,color:#fff
+    style SVC fill:#e67e22,stroke:#d35400,color:#fff
+    style MAP fill:#1abc9c,stroke:#16a085,color:#fff
+    style ENT fill:#3498db,stroke:#2980b9,color:#fff
+    style ALGO fill:#e74c3c,stroke:#c0392b,color:#fff
+    style WS fill:#f39c12,stroke:#d68910,color:#fff
+    style CFG fill:#27ae60,stroke:#219a52,color:#fff
+    style SEC fill:#27ae60,stroke:#219a52,color:#fff
+    style DTO fill:#3498db,stroke:#2980b9,color:#fff
+    style EXC fill:#e74c3c,stroke:#c0392b,color:#fff
+    style UTL fill:#95a5a6,stroke:#7f8c8d,color:#fff
+    style MAIN fill:#3498db,stroke:#2980b9,color:#fff
+    style RES fill:#95a5a6,stroke:#7f8c8d,color:#fff
+    style POM fill:#27ae60,stroke:#219a52,color:#fff
+                </pre>
+            </div>
+        </div>
+
+        <!-- 图4：功能模块架构 -->
+        <div class="diagram-section">
+            <div class="diagram-title">图4：功能模块架构</div>
+            <div class="diagram-wrapper">
+                <pre class="mermaid">
+flowchart TB
+    subgraph SYSTEM["煤矿事故预警系统"]
+        MOD1["用户管理<br/>Users.vue<br/>UserController"]
+        MOD2["煤矿管理<br/>CoalMines.vue<br/>CoalMineController"]
+        MOD3["人员管理<br/>Personnel.vue<br/>PersonnelController"]
+        MOD4["监测数据<br/>Monitoring.vue<br/>RealtimeMonitoring.vue<br/>RealtimeOverview.vue<br/>MonitoringDataController"]
+        MOD5["事故管理<br/>Accidents.vue<br/>AccidentController"]
+        MOD6["安全检查<br/>Safety.vue<br/>SafetyInspectionController"]
+        MOD7["统计分析<br/>StatisticsController"]
+        MOD8["智能预警核心<br/>SmartWarningEngine<br/>IsolationForestAnomalyDetector"]
+    end
+
+    MOD8 --> MOD4
+
+    style SYSTEM fill:#fff,stroke:#3498db,stroke-width:3px
+    style MOD1 fill:#3498db,stroke:#2980b9,color:#fff
+    style MOD2 fill:#9b59b6,stroke:#8e44ad,color:#fff
+    style MOD3 fill:#1abc9c,stroke:#16a085,color:#fff
+    style MOD4 fill:#e67e22,stroke:#d35400,color:#fff
+    style MOD5 fill:#e74c3c,stroke:#c0392b,color:#fff
+    style MOD6 fill:#f39c12,stroke:#d68910,color:#fff
+    style MOD7 fill:#0ea5e9,stroke:#0284c7,color:#fff
+    style MOD8 fill:#c0392b,stroke:#a93226,color:#fff,stroke-width:4px
+                </pre>
+            </div>
+        </div>
+
+        <!-- 图5：核心算法流程 -->
+        <div class="diagram-section">
+            <div class="diagram-title">图5：智能预警核心流程</div>
+            <div class="diagram-wrapper">
+                <pre class="mermaid">
+flowchart LR
+    INPUT["监测数据输入<br/>19维特征"]
+    SIM["MonitoringDataSimulator<br/>数据模拟器"]
+    WS_CONN["CoalMineWebSocket<br/>WebSocket连接"]
+    SWE["SmartWarningEngine<br/>智能预警引擎"]
+    IFD["IsolationForestAnomalyDetector<br/>孤立森林算法"]
+    DB["MySQL<br/>存储结果"]
+    FRONT["前端展示<br/>实时推送"]
+
+    INPUT --> SIM
+    SIM --> WS_CONN
+    WS_CONN --> SWE
+    SWE --> IFD
+    IFD --> DB
+    WS_CONN --> FRONT
+
+    style INPUT fill:#9b59b6,stroke:#8e44ad,color:#fff
+    style SIM fill:#f39c12,stroke:#d68910,color:#fff
+    style WS_CONN fill:#f39c12,stroke:#d68910,color:#fff
+    style SWE fill:#e74c3c,stroke:#c0392b,color:#fff
+    style IFD fill:#e74c3c,stroke:#c0392b,color:#fff
+    style DB fill:#27ae60,stroke:#219a52,color:#fff
+    style FRONT fill:#42b983,stroke:#3aa373,color:#fff
+                </pre>
+            </div>
+        </div>
+
+        <!-- 图6：技术架构分层 -->
+        <div class="diagram-section">
+            <div class="diagram-title">图6：技术架构分层图</div>
+            <div class="diagram-wrapper">
+                <pre class="mermaid">
+flowchart TB
+    subgraph L1["表现层"]
+        FE["Vue 3 + Element Plus + ECharts + Axios"]
+    end
+
+    subgraph L2["通信层"]
+        HTTP["HTTP通信<br/>RESTful API"]
+        WS["WebSocket<br/>实时通信"]
+    end
+
+    subgraph L3["应用层"]
+        AUTH["JWT认证<br/>AuthInterceptor"]
+        CTRL["Controller<br/>7个控制器"]
+    end
+
+    subgraph L4["业务层"]
+        SVC["Service<br/>业务逻辑"]
+        ALGO["算法模块<br/>孤立森林异常检测"]
+    end
+
+    subgraph L5["数据层"]
+        ORM["MyBatis-Plus<br/>ORM框架"]
+        DB["MySQL 8.0<br/>关系数据库"]
+    end
+
+    L1 --> HTTP & WS
+    HTTP --> CTRL
+    WS --> CTRL
+    CTRL --> AUTH
+    AUTH --> SVC
+    SVC --> ALGO
+    SVC --> ORM
+    ORM --> DB
+
+    style L1 fill:#42b983,stroke:#3aa373,color:#fff
+    style L2 fill:#9b59b6,stroke:#8e44ad,color:#fff
+    style L3 fill:#e67e22,stroke:#d35400,color:#fff
+    style L4 fill:#e74c3c,stroke:#c0392b,color:#fff
+    style L5 fill:#27ae60,stroke:#219a52,color:#fff
+                </pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'base',
+            themeVariables: { fontSize: '12px' },
+            flowchart: { useMaxWidth: true, htmlLabels: true, curve: 'basis' },
+            securityLevel: 'loose'
+        });
+    </script>
+</body>
+</html>
