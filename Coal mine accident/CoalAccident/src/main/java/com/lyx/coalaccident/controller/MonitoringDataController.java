@@ -13,8 +13,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/monitoring-data")
@@ -138,12 +144,51 @@ public class MonitoringDataController {
         }
     }
 
-    // ===== CSV导入已移至 EvaluationDataController =====
-    // /**
-    //  * 导入CSV监测数据
-    //  */
-    // @PostMapping("/import-csv")
-    // public Result importCsvData(...)
+    /**
+     * 导入CSV监测数据到 monitoring_data 表
+     * 支持 10 列简化格式：
+     * timestamp, gas_concentration, co_concentration, oxygen_concentration,
+     * temperature, humidity, pressure, ventilation_rate, wind_speed, event_label
+     */
+    @PostMapping("/import-csv")
+    public Result importCsvData(@RequestParam("file") MultipartFile file,
+                                @RequestParam("coalMineId") Long coalMineId) {
+        if (file.isEmpty()) {
+            return Result.error("请选择CSV文件");
+        }
+        if (coalMineId == null) {
+            return Result.error("请选择目标煤矿");
+        }
+
+        try {
+            List<String[]> rows = parseCsv(file);
+            if (rows.isEmpty()) {
+                return Result.error("CSV中没有可导入的数据");
+            }
+
+            int successCount = 0;
+            int failedCount = 0;
+            LocalDateTime baseTime = LocalDateTime.now().minusMinutes(rows.size());
+
+            for (int i = 0; i < rows.size(); i++) {
+                String[] row = rows.get(i);
+                try {
+                    MonitoringData data = buildMonitoringData(row, coalMineId, baseTime.plusMinutes(i));
+                    monitoringDataService.create(data);
+                    successCount++;
+                } catch (Exception e) {
+                    failedCount++;
+                }
+            }
+
+            return Result.success(Map.of(
+                    "successCount", successCount,
+                    "failedCount", failedCount
+            ));
+        } catch (Exception e) {
+            return Result.error("导入失败: " + e.getMessage());
+        }
+    }
 
     /**
      * 从数据库已导入的数据训练孤立森林模型
@@ -249,5 +294,79 @@ public class MonitoringDataController {
         data.setCoalMineId(dto.getCoalMineId());
 
         return data;
+    }
+
+    private List<String[]> parseCsv(MultipartFile file) throws IOException {
+        List<String[]> rows = new ArrayList<>();
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8))) {
+            String line = reader.readLine(); // skip header
+            if (line == null) {
+                return rows;
+            }
+
+            while ((line = reader.readLine()) != null) {
+                if (line.trim().isEmpty()) {
+                    continue;
+                }
+                String[] fields = line.split(",", -1);
+                if (fields.length >= 9) {
+                    rows.add(fields);
+                }
+            }
+        }
+        return rows;
+    }
+
+    private MonitoringData buildMonitoringData(String[] f, Long coalMineId, LocalDateTime monitoringTime) {
+        MonitoringData data = new MonitoringData();
+        data.setCoalMineId(coalMineId);
+        data.setMonitoringDate(monitoringTime);
+
+        data.setGasConcentration(parseDouble(f, 1));
+        data.setCoConcentration(parseDouble(f, 2));
+        data.setOxygenConcentration(parseDouble(f, 3));
+        data.setTemperature(parseDouble(f, 4));
+        data.setHumidity(parseDouble(f, 5));
+        data.setPressure(parseDouble(f, 6) / 10000.0);
+        data.setVentilationRate(parseDouble(f, 7));
+        data.setWindSpeed(parseDouble(f, 8));
+
+        // 简化数据集中没有的字段用安全默认值补齐
+        data.setCo2Concentration(0.04);
+        data.setH2sConcentration(0.5);
+        data.setWindPressure(100.0);
+        data.setFanStatus(1);
+        data.setSmokeConcentration(0.5);
+        data.setRoofDisplacement(5.0);
+        data.setAnchorStress(12.0);
+        data.setMicroseismicCount(1);
+        data.setWaterInflow(5.0);
+        data.setWaterLevel(2.0);
+        data.setShearerCurrent(55.0);
+        data.setShearerTemperature(35.0);
+        data.setConveyorStatus(0);
+        data.setWinchSpeed(3.0);
+        data.setVoltage(400.0);
+        data.setElectricCurrent(55.0);
+        data.setDustConcentration(30.0);
+
+        String label = f.length > 9 ? f[9].trim().toLowerCase() : "";
+        boolean normal = label.isEmpty() || label.contains("normal");
+        data.setIsNormal(normal ? 1 : 0);
+        data.setNotes(label.isEmpty() ? "CSV导入" : "CSV导入: " + label);
+
+        return data;
+    }
+
+    private double parseDouble(String[] f, int index) {
+        if (index >= f.length) {
+            return 0.0;
+        }
+        try {
+            return Double.parseDouble(f[index].trim());
+        } catch (Exception e) {
+            return 0.0;
+        }
     }
 }

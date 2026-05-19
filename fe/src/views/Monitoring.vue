@@ -620,10 +620,15 @@ const handleImport = async () => {
     ElMessage.warning('请选择CSV文件')
     return
   }
+  if (!importCoalMineId.value) {
+    ElMessage.warning('请选择目标煤矿')
+    return
+  }
   importing.value = true
   try {
     const formData = new FormData()
     formData.append('file', importFile.value)
+    formData.append('coalMineId', String(importCoalMineId.value))
     const res = await importCsvData(formData)
     importResult.value = res.data || res
     if (!importResult.value.errorMessage) {
